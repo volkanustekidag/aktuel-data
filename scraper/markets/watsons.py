@@ -92,3 +92,4 @@ def scrape_watsons(today: dt.date, ctx: dict) -> list[dict]:
 
 NAME = "Watsons"
 scrape = scrape_watsons
+CATEGORY = "kozmetik"

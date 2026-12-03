@@ -190,3 +190,4 @@ def scrape_gratis(today: dt.date, ctx: dict) -> list[dict]:
 
 NAME = "Gratis"
 scrape = scrape_gratis
+CATEGORY = "kozmetik"

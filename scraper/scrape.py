@@ -34,7 +34,7 @@ from common import fetch, fetch_json  # noqa: E402
 FAIL_AFTER_DAYS = 3
 
 MARKET_IDS = [
-    "bim", "a101", "sok", "migros", "metro", "hakmar", "tarimkredi",
+    "bim", "a101", "sok", "migros", "metro", "hakmar", "hakmaravm", "tarimkredi",
     "bizim", "onur", "happycenter", "gratis", "watsons",
 ]
 
@@ -115,7 +115,8 @@ LOGO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web",
 
 
 def market_info(mid: str, mod, base_url: str) -> dict:
-    info = {"id": mid, "name": mod.NAME}
+    # Kategori: market | toptan | kozmetik | ev | elektronik | diger
+    info = {"id": mid, "name": mod.NAME, "category": getattr(mod, "CATEGORY", "market")}
     if base_url and os.path.exists(os.path.join(LOGO_DIR, f"{mid}.png")):
         info["logo"] = f"{base_url.rstrip('/')}/logos/{mid}.png"
     return info

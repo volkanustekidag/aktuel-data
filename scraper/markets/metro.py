@@ -94,3 +94,4 @@ def scrape_metro(today: dt.date, ctx: dict) -> list[dict]:
 
 NAME = "Metro"
 scrape = scrape_metro
+CATEGORY = "toptan"

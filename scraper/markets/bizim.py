@@ -147,3 +147,4 @@ def scrape_bizim(today: dt.date, ctx: dict) -> list[dict]:
 
 NAME = "Bizim Toptan"
 scrape = scrape_bizim
+CATEGORY = "toptan"

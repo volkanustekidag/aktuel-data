@@ -1,6 +1,6 @@
 # Aktüel broşür verisi
 
-BİM, A101 ve ŞOK broşürlerini saat başı çeker. Uygulamanın okuduğu `catalogs.json`'ı
+12 marketin (BİM, A101, ŞOK, Migros, Metro, Hakmar Express, Tarım Kredi, Bizim Toptan, Onur, Happy Center, Gratis, Watsons) broşürlerini saat başı çeker. Uygulamanın okuduğu `catalogs.json`'ı
 GitHub Pages'te yayınlar. **Sunucu yok, maliyet 0, secret yok.**
 
 - Veri: `https://volkanustekidag.github.io/aktuel-data/catalogs.json`
@@ -10,7 +10,7 @@ GitHub Pages'te yayınlar. **Sunucu yok, maliyet 0, secret yok.**
 GitHub Actions (saat başı)  ──►  scraper/scrape.py  ──►  GitHub Pages
                                                          ├── catalogs.json   (~25 KB)
                                                          ├── new.json        (yeni gelenler, bildirim için)
-                                                         ├── img/sok/...     (ŞOK PDF → WebP)
+                                                         ├── img/<market>/... (PDF broşürler → WebP)
                                                          └── index.html      (önizleme)
 Uygulama  ──►  catalogs.json'ı okur. BİM/A101 resimleri marketlerin kendi sunucularından,
                ŞOK resimleri GitHub Pages'ten gelir.
@@ -21,15 +21,33 @@ Uygulama  ──►  catalogs.json'ı okur. BİM/A101 resimleri marketlerin kend
 
 ## Kaynaklar
 
-| Market | Nereden | Not |
-|---|---|---|
-| BİM  | `bim.com.tr/Categories/680/afisler.aspx` (düz HTML) | Aktüel / İndirim / Eve Teslim afişleri, resimler `cdn1.bim.com.tr` |
-| A101 | `rio.a101.com.tr/.../poster/list` + `poster/get/{id}` (JSON) | www sitesi Cloudflare ile kapalı, JSON servisi açık. 1024 ve 2048 px resim |
-| ŞOK  | `kurumsal.sokmarket.com.tr/tr/firsatlar` (düz HTML → PDF) | PDF ~35 MB. Sayfalar 1400 px (~190 KB) + 2200 px HD (~650 KB) WebP'ye çevrilir |
+Her market `scraper/markets/<id>.py` dosyasında; sıra `scraper/scrape.py` içindeki `MARKET_IDS`.
 
-**A101 notu:** "Aldın Aldın · Bu Hafta" detayı GitHub'ın ABD sunucularına 403 dönüyor.
-A101 aynı broşürü bir hafta önce "Gelecek Hafta" olarak yayınladığı için, o sayfalar
-önceki çalıştırmadan alınır. İlk çalıştırma için `seed/catalogs.json` (Türkiye'den üretildi) kullanılır.
+| Market | Kaynak | Yöntem |
+|---|---|---|
+| BİM | `bim.com.tr/Categories/680/afisler.aspx` | Düz HTML, resimler BİM CDN |
+| A101 | `rio.a101.com.tr/.../poster/list` + `poster/get/{id}` | JSON. ABD'den sık sık 403; bkz. A101 notu |
+| ŞOK | `kurumsal.sokmarket.com.tr/tr/firsatlar` | PDF → WebP |
+| Migros | `migroskop.migros.com.tr/migroskop` + `money.com.tr/migroskop-dijital` | Flipbook HTML, resimler Migros CDN (716 px) |
+| Metro | `components.me-catalogues.metronom.com/api/catalog-filter` + Publitas | JSON, resimler Publitas (1600/2400 px) |
+| Hakmar Express | `hakmarexpress.com.tr/kataloglar` | Sayfaya gömülü JSON → S3'teki PDF → WebP |
+| Tarım Kredi | `tkkoop.com.tr` ana sayfa | HTML → PDF → WebP |
+| Bizim Toptan | `bizimtoptan.com.tr/pages/katalog` → Heyzine | HTML → PDF → WebP (tarih PDF metninden) |
+| Onur Market | `kurumsal.onurmarket.com/tr/kampanyalar/insertlerimiz` | HTML (bölge bölge) → PDF → WebP |
+| Happy Center | `happycenter.com.tr/kurumsal/indirim-bulteni/` | HTML, sabit adlı JPEG'ler (tarih tahmini) |
+| Gratis | `gratis.com/gratis-katalog` → FlipHTML5 | HTML + FlipHTML5 çözücüsü (`node` gerekir) |
+| Watsons | `katalog.watsons.com.tr` → Publitas | JSON |
+
+Bulunamayan / eklenmeyen: CarrefourSA (Cloudflare her yerden engelliyor), File (broşür
+yayınlamıyor), Teknosa (Cloudflare), MediaMarkt (sadece küçük kampanya afişleri).
+
+**A101 notu:** A101'in servisi Türkiye dışına kapalı; GitHub'dan bazen tamamen, bazen kısmen
+403 dönüyor. Çekilemeyen afişler önceki çalıştırmadan alınır ve `stale: true` ile işaretlenir;
+uygulama bunları `detailApi` ile telefondan tazeler. İlk çalıştırma için `seed/catalogs.json`
+(Türkiye'den üretildi) kullanılır.
+
+**Hata e-postası:** Bir market geçici olarak çekilemezse sadece uyarı yazılır (önceki veri
+kullanılır). Bir market **3 gündür** (`FAIL_AFTER_DAYS`) hiç çekilemiyorsa iş kırmızıya döner.
 
 ## Uygulamada A101 yedeği
 

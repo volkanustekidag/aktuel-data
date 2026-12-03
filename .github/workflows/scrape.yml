@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write   # haftalık seed güncellemesi için
   pages: write
   id-token: write
 
@@ -70,6 +70,20 @@ jobs:
         with:
           path: .cache
           key: sok-${{ hashFiles('.cache/**') }}
+
+      # Haftada bir (Pazartesi 03:07 UTC) seed'i güncelle ve kaydet.
+      # Hem yedek veri tazelenir hem de GitHub 60 gün işlem olmayan repoda
+      # zamanlanmış işleri durdurduğu için repo canlı kalır.
+      - name: Haftalık seed güncellemesi
+        if: steps.scrape.outcome == 'success' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && hashFiles('public/catalogs.json') != ''))
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%u%H)" != "103" ]; then exit 0; fi
+          cp public/catalogs.json seed/catalogs.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add seed/catalogs.json
+          git commit -m "seed: haftalık güncelleme" || exit 0
+          git push
 
       # Bir market hata verdiyse işi kırmızı yap -> GitHub e-posta atar
       - name: Hata kontrolü

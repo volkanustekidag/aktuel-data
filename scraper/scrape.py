@@ -111,6 +111,16 @@ def load_previous(sources: list[str] | None) -> dict:
     return {}
 
 
+LOGO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "logos")
+
+
+def market_info(mid: str, mod, base_url: str) -> dict:
+    info = {"id": mid, "name": mod.NAME}
+    if base_url and os.path.exists(os.path.join(LOGO_DIR, f"{mid}.png")):
+        info["logo"] = f"{base_url.rstrip('/')}/logos/{mid}.png"
+    return info
+
+
 def gather_last_ok(sources: list[str] | None) -> dict[str, str]:
     """Her market için bilinen en son başarılı çekim zamanı (tüm önceki kaynaklardan)."""
     best: dict[str, str] = {}
@@ -191,7 +201,7 @@ def main() -> int:
     data = {
         "version": 1,
         "generatedAt": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
-        "markets": [{"id": k, "name": v} for k, v in ((k, m.NAME) for k, m in MODULES.items())],
+        "markets": [market_info(k, m, args.base_url) for k, m in MODULES.items()],
         "status": status,
         "warnings": ctx["warnings"],
         "catalogs": catalogs,

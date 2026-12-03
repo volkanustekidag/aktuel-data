@@ -52,6 +52,7 @@ jobs:
             --base-url "$PUBLIC_BASE_URL" \
             --previous "$PUBLIC_BASE_URL/catalogs.json" seed/catalogs.json
           cp web/index.html public/index.html
+          cp -r web/logos public/logos
           touch public/.nojekyll
 
       - name: Yayın paketini hazırla (sadece değiştiyse)

@@ -111,6 +111,25 @@ def load_previous(sources: list[str] | None) -> dict:
     return {}
 
 
+def gather_last_ok(sources: list[str] | None) -> dict[str, str]:
+    """Her market için bilinen en son başarılı çekim zamanı (tüm önceki kaynaklardan)."""
+    best: dict[str, str] = {}
+    for src in sources or []:
+        try:
+            if re.match(r"https?://", src):
+                data = fetch_json(src)
+            else:
+                with open(src, encoding="utf-8") as f:
+                    data = json.load(f)
+        except Exception:
+            continue
+        for m, st in (data.get("status") or {}).items():
+            t = (st or {}).get("lastOk")
+            if t and t > best.get(m, ""):
+                best[m] = t
+    return best
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="public")
@@ -133,6 +152,7 @@ def main() -> int:
 
     now_iso = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
     prev_status = prev.get("status", {})
+    last_ok_seen = gather_last_ok(args.previous)
     catalogs, status, failed = [], {}, []
     for market in args.only or MARKET_IDS:
         try:
@@ -142,12 +162,12 @@ def main() -> int:
             print(f"[ok] {market}: {len(got)} katalog, {sum(len(c['pages']) for c in got)} sayfa")
         except Exception as e:
             traceback.print_exc()
-            last_ok = (prev_status.get(market) or {}).get("lastOk")
+            last_ok = last_ok_seen.get(market)
             # Geçici hatada (son başarı 3 günden yeni ve elde veri var) sadece uyarı;
             # böylece saatte bir hata e-postası gelmez.
             hard = not last_ok or not prev_by_market.get(market) or (
                 dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(last_ok)
-                > dt.timedelta(days=FAIL_AFTER_DAYS))
+                > dt.timedelta(days=getattr(MODULES[market], "FAIL_AFTER_DAYS", FAIL_AFTER_DAYS)))
             if hard:
                 failed.append(market)
             else:

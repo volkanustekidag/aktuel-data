@@ -127,4 +127,7 @@ def scrape_a101(today: dt.date, ctx: dict) -> list[dict]:
 
 
 NAME = "A101"
+# A101 servisi Türkiye dışına sık sık kapalı; uygulama sayfaları telefondan
+# tazelediği için uzun süre sessiz kalabiliriz.
+FAIL_AFTER_DAYS = 14
 scrape = scrape_a101

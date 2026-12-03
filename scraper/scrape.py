@@ -439,26 +439,31 @@ def set_output(name: str, value: str) -> None:
         with open(gh, "a") as f:
             f.write(f"{name}={value}\n")
 
-def load_previous(src: str | None) -> dict:
-    if not src:
-        return {}
-    try:
-        if re.match(r"https?://", src):
-            return fetch_json(src)
-        with open(src, encoding="utf-8") as f:
-            return json.load(f)
-    except Exception as e:  # ilk çalıştırmada dosya yoktur
-        print(f"[uyarı] önceki catalogs.json okunamadı: {e}", file=sys.stderr)
-        return {}
+def load_previous(sources: list[str] | None) -> dict:
+    """Sırayla dener: önce yayındaki site, olmazsa repodaki başlangıç dosyası."""
+    for src in sources or []:
+        try:
+            if re.match(r"https?://", src):
+                data = fetch_json(src)
+            else:
+                with open(src, encoding="utf-8") as f:
+                    data = json.load(f)
+            if data.get("catalogs"):
+                print(f"[bilgi] önceki veri: {src}")
+                return data
+        except Exception as e:  # ilk çalıştırmada site yoktur
+            print(f"[uyarı] önceki catalogs.json okunamadı ({src}): {e}", file=sys.stderr)
+    return {}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="public")
     ap.add_argument("--cache", default=".cache")
-    ap.add_argument("--previous", help="önceki catalogs.json (URL ya da dosya)")
+    ap.add_argument("--previous", nargs="*",
+                    help="önceki catalogs.json kaynakları (URL ya da dosya), sırayla denenir")
     ap.add_argument("--base-url", default=os.environ.get("PUBLIC_BASE_URL", ""),
-                    help="ŞOK resimlerinin yayınlanacağı adres, ör. https://aktuel.pages.dev")
+                    help="ŞOK resimlerinin yayınlanacağı adres, ör. https://kullanici.github.io/aktuel-data")
     ap.add_argument("--only", nargs="*", choices=list(SCRAPERS))
     args = ap.parse_args()
 

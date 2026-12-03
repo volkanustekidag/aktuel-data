@@ -1,16 +1,23 @@
-# Aktüel broşür toplayıcı
+# Aktüel broşür verisi
 
-BİM, A101 ve ŞOK broşürlerini saat başı çeker. Uygulamanın okuyacağı tek dosya olan
-`catalogs.json`'ı üretir ve Cloudflare Pages'e yayınlar. **Sunucu yok, aylık maliyet 0.**
+BİM, A101 ve ŞOK broşürlerini saat başı çeker. Uygulamanın okuduğu `catalogs.json`'ı
+GitHub Pages'te yayınlar. **Sunucu yok, maliyet 0, secret yok.**
+
+- Veri: `https://volkanustekidag.github.io/aktuel-data/catalogs.json`
+- Önizleme: `https://volkanustekidag.github.io/aktuel-data/`
 
 ```
-GitHub Actions (saat başı)  ──►  scraper/scrape.py  ──►  Cloudflare Pages
+GitHub Actions (saat başı)  ──►  scraper/scrape.py  ──►  GitHub Pages
                                                          ├── catalogs.json   (~25 KB)
-                                                         ├── new.json        (yeni gelenler)
+                                                         ├── new.json        (yeni gelenler, bildirim için)
                                                          ├── img/sok/...     (ŞOK PDF → WebP)
                                                          └── index.html      (önizleme)
-Uygulama  ──►  catalogs.json'ı okur, resimleri BİM/A101 CDN'inden ve bizim Pages'ten yükler
+Uygulama  ──►  catalogs.json'ı okur. BİM/A101 resimleri marketlerin kendi sunucularından,
+               ŞOK resimleri GitHub Pages'ten gelir.
 ```
+
+> Cloudflare'in ücretsiz adresleri (`pages.dev`, `workers.dev`, `r2.dev`) Türkiye'de erişime
+> kapalı olduğu için GitHub Pages kullanılıyor.
 
 ## Kaynaklar
 
@@ -20,23 +27,17 @@ Uygulama  ──►  catalogs.json'ı okur, resimleri BİM/A101 CDN'inden ve biz
 | A101 | `rio.a101.com.tr/.../poster/list` + `poster/get/{id}` (JSON) | www sitesi Cloudflare ile kapalı, JSON servisi açık. 1024 ve 2048 px resim |
 | ŞOK  | `kurumsal.sokmarket.com.tr/tr/firsatlar` (düz HTML → PDF) | PDF ~35 MB. Sayfalar 1400 px (~190 KB) + 2200 px HD (~650 KB) WebP'ye çevrilir |
 
+**A101 notu:** "Aldın Aldın · Bu Hafta" detayı GitHub'ın ABD sunucularına 403 dönüyor.
+A101 aynı broşürü bir hafta önce "Gelecek Hafta" olarak yayınladığı için, o sayfalar
+önceki çalıştırmadan alınır. İlk çalıştırma için `seed/catalogs.json` (Türkiye'den üretildi) kullanılır.
+
 ## Dayanıklılık
 
 - Bir market hata verirse o marketin **önceki katalogları ve resimleri korunur**. Uygulama boş kalmaz.
-- Hata olduğunda iş kırmızıya döner ve **GitHub e-posta ile haber verir**. `catalogs.json` içindeki `status` alanında da görünür.
-- Yayın sadece veri değiştiğinde yapılır (Cloudflare'in aylık 500 yayın sınırının çok altında kalır).
+- Hata olduğunda iş kırmızıya döner ve **GitHub e-posta ile haber verir**. Kısmi sorunlar
+  `catalogs.json` içindeki `status` ve `warnings` alanlarında görünür.
+- Yayın sadece veri değiştiğinde yapılır.
 - ŞOK PDF'leri sadece yeni PDF geldiğinde çevrilir (Actions önbelleği).
-
-## Kurulum (bir kerelik, ~15 dk)
-
-1. **Cloudflare** hesabı aç (ücretsiz). Pages projesini workflow kendisi oluşturur;
-   adresin `https://<CF_PAGES_PROJECT>.pages.dev` olur.
-2. Cloudflare → My Profile → API Tokens → *Create Token* → "Cloudflare Pages: Edit" izni.
-   Account ID'yi de dashboard'un sağ tarafından al.
-3. GitHub repo → Settings → Secrets and variables → Actions:
-   - **Secrets:** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
-   - **Variables:** `PUBLIC_BASE_URL` = `https://aktuel-data.pages.dev`, `CF_PAGES_PROJECT` = `aktuel-data`
-4. Actions sekmesi → "Broşürleri çek" → **Run workflow**. Sonra `https://aktuel-data.pages.dev` adresini aç.
 
 ## Yerelde çalıştırma
 
@@ -54,6 +55,7 @@ cp web/index.html public/ && (cd public && python3 -m http.server 8000)
   "generatedAt": "2026-12-03T16:50:00+00:00",
   "markets": [{ "id": "bim", "name": "BİM" }, ...],
   "status": { "bim": { "ok": true, "count": 15 }, ... },
+  "warnings": [],
   "catalogs": [{
     "id": "a101-FXd2cv08vphACPVJ",       // sabit, bildirim ve favori için kullanılabilir
     "market": "a101",

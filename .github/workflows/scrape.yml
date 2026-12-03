@@ -87,9 +87,9 @@ jobs:
       # Hem yedek veri tazelenir hem de GitHub 60 gün işlem olmayan repoda
       # zamanlanmış işleri durdurduğu için repo canlı kalır.
       - name: Haftalık seed güncellemesi
-        if: steps.scrape.outcome == 'success' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && hashFiles('public/catalogs.json') != ''))
+        if: steps.scrape.outcome == 'success' && github.event_name == 'schedule'
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%u%H)" != "103" ]; then exit 0; fi
+          if [ "$(date -u +%u%H)" != "103" ]; then exit 0; fi
           cp public/catalogs.json seed/catalogs.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -36,7 +36,7 @@ FAIL_AFTER_DAYS = 3
 MARKET_IDS = [
     # süpermarket
     "bim", "a101", "sok", "migros", "hakmar", "hakmaravm", "tarimkredi", "onur",
-    "happycenter", "cagri", "kim",
+    "happycenter", "cagri",
     # toptan
     "metro", "bizim",
     # kozmetik
@@ -44,7 +44,7 @@ MARKET_IDS = [
     # ev & yapı
     "bauhaus", "tekzen", "karaca",
     # elektronik
-    "mediamarkt", "vatan",
+    "mediamarkt",
 ]
 
 

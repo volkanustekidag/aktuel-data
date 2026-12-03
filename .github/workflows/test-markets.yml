@@ -12,7 +12,7 @@ jobs:
       - run: |
           python scraper/scrape.py --out public --cache .cache \
             --base-url https://volkanustekidag.github.io/aktuel-data \
-            --only cagri kim rossmann flormar bauhaus tekzen karaca mediamarkt vatan hakmaravm || true
+            --previous seed/catalogs.json --only bauhaus || true
           python -c "
           import json; d=json.load(open('public/catalogs.json'))
           print('STATUS', json.dumps(d['status'], ensure_ascii=False))

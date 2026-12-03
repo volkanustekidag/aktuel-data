@@ -30,7 +30,13 @@ from common import fetch, fetch_json  # noqa: E402
 
 # Sıra uygulamadaki sekme sırasıdır. Yeni market: markets/<id>.py ekle
 # (NAME ve scrape(today, ctx) tanımlasın) ve buraya id'sini yaz.
-MARKET_IDS = ["bim", "a101", "sok"]
+# Bir market bu kadar gündür hiç çekilemiyorsa iş kırmızıya döner (e-posta gelir).
+FAIL_AFTER_DAYS = 3
+
+MARKET_IDS = [
+    "bim", "a101", "sok", "migros", "metro", "hakmar", "tarimkredi",
+    "bizim", "onur", "happycenter", "gratis", "watsons",
+]
 
 
 def load_markets() -> dict:
@@ -125,19 +131,34 @@ def main() -> int:
     for c in prev.get("catalogs", []):
         prev_by_market.setdefault(c["market"], []).append(c)
 
+    now_iso = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
+    prev_status = prev.get("status", {})
     catalogs, status, failed = [], {}, []
     for market in args.only or MARKET_IDS:
         try:
             got = MODULES[market].scrape(today, ctx)
             catalogs += got
-            status[market] = {"ok": True, "count": len(got)}
+            status[market] = {"ok": True, "count": len(got), "lastOk": now_iso}
             print(f"[ok] {market}: {len(got)} katalog, {sum(len(c['pages']) for c in got)} sayfa")
         except Exception as e:
             traceback.print_exc()
-            failed.append(market)
+            last_ok = (prev_status.get(market) or {}).get("lastOk")
+            # Geçici hatada (son başarı 3 günden yeni ve elde veri var) sadece uyarı;
+            # böylece saatte bir hata e-postası gelmez.
+            hard = not last_ok or not prev_by_market.get(market) or (
+                dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(last_ok)
+                > dt.timedelta(days=FAIL_AFTER_DAYS))
+            if hard:
+                failed.append(market)
+            else:
+                ctx["warnings"].append(f"{market}: geçici hata ({e}); önceki veri kullanıldı")
             kept = prev_by_market.get(market, [])
+            # Telefondan tazelenebilen kataloglar (A101 detailApi) için uygulamaya
+            # "sayfaları kendin çek" de: böylece içerik eski kalmaz.
+            kept = [{**c, "stale": True} if c.get("detailApi") else c for c in kept]
             catalogs += kept
-            status[market] = {"ok": False, "error": str(e)[:300], "keptPrevious": len(kept)}
+            status[market] = {"ok": False, "error": str(e)[:300], "keptPrevious": len(kept),
+                              "lastOk": last_ok}
             print(f"[HATA] {market}: {e} — önceki {len(kept)} katalog korundu", file=sys.stderr)
 
     catalogs.sort(key=lambda c: (c["market"], c.get("validFrom") or "", c["id"]))

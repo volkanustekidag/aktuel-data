@@ -1,6 +1,6 @@
 # Aktüel broşür verisi
 
-12 marketin (BİM, A101, ŞOK, Migros, Metro, Hakmar Express, Tarım Kredi, Bizim Toptan, Onur, Happy Center, Gratis, Watsons) broşürlerini saat başı çeker. Uygulamanın okuduğu `catalogs.json`'ı
+20 market ve zincirin broşürlerini saat başı çeker. Uygulamanın okuduğu `catalogs.json`'ı
 GitHub Pages'te yayınlar. **Sunucu yok, maliyet 0, secret yok.**
 
 - Veri: `https://volkanustekidag.github.io/aktuel-data/catalogs.json`
@@ -37,9 +37,21 @@ Her market `scraper/markets/<id>.py` dosyasında; sıra `scraper/scrape.py` içi
 | Happy Center | `happycenter.com.tr/kurumsal/indirim-bulteni/` | HTML, sabit adlı JPEG'ler (tarih tahmini) |
 | Gratis | `gratis.com/gratis-katalog` → FlipHTML5 | HTML + FlipHTML5 çözücüsü (`node` gerekir) |
 | Watsons | `katalog.watsons.com.tr` → Publitas | JSON |
+| Hakmar AVM | `hakmar.com.tr/indirim/` | WordPress HTML, JPEG |
+| Çağrı | `cagri.com/guncel-katalog` | Sayfaya gömülü JSON → PDF → WebP |
+| Rossmann | `rossmann.com.tr/kataloglar` → iPaper | iPaper PDF → WebP (ABD'den liste engellenirse ayın standart adresleri denenir) |
+| Flormar | `flormar.com.tr/kampanyalar/` | Kampanya afişleri (`kind=kampanya`) |
+| Bauhaus | `bauhaus.com.tr/dergilerimiz` → iPaper | Sayfa resimleri indirilip WebP (imzalı adresler süreli). ABD'den sayfa 403 → önceki/sonraki sayı denenir |
+| Tekzen | Ticimax lookbook | HTML, JPEG |
+| Karaca | `karaca.com/katalog` | PDF → WebP (son 120 gün, en fazla 4) |
+| MediaMarkt | Kampanyalar sayfası | Kampanya afişleri (`kind=kampanya`) |
 
-Bulunamayan / eklenmeyen: CarrefourSA (Cloudflare her yerden engelliyor), File (broşür
-yayınlamıyor), Teknosa (Cloudflare), MediaMarkt (sadece küçük kampanya afişleri).
+Kategoriler (`CATEGORY`): market, toptan, kozmetik, ev, elektronik.
+
+Eklenemeyenler: CarrefourSA, Teknosa, Decathlon, LC Waikiki, DeFacto, Koçtaş (bot koruması);
+Kim Market, Vatan (ABD'den engelli); File, Macrocenter, Mopaş, Seç, Altunbilekler, English Home,
+Madame Coco, IKEA, Golden Rose (broşür yayınlamıyor); Pehlivanoğlu (Ocak 2026'dan beri yok);
+Eve Shop (katalog sayfası boş).
 
 **A101 notu:** A101'in servisi Türkiye dışına kapalı; GitHub'dan bazen tamamen, bazen kısmen
 403 dönüyor. Çekilemeyen afişler önceki çalıştırmadan alınır ve `stale: true` ile işaretlenir;

@@ -141,7 +141,7 @@ PDF_WIDTH = 1400
 PDF_HD_WIDTH = 2200
 
 
-def render_pdf(pdf_bytes: bytes, out_dir: str, max_pages: int = 60) -> list[tuple[str, str]]:
+def render_pdf(pdf_bytes: bytes, out_dir: str, max_pages: int = 80) -> list[tuple[str, str]]:
     import fitz  # PyMuPDF
     from PIL import Image
 

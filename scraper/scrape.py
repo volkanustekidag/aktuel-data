@@ -34,8 +34,17 @@ from common import fetch, fetch_json  # noqa: E402
 FAIL_AFTER_DAYS = 3
 
 MARKET_IDS = [
-    "bim", "a101", "sok", "migros", "metro", "hakmar", "hakmaravm", "tarimkredi",
-    "bizim", "onur", "happycenter", "gratis", "watsons",
+    # süpermarket
+    "bim", "a101", "sok", "migros", "hakmar", "hakmaravm", "tarimkredi", "onur",
+    "happycenter", "cagri", "kim",
+    # toptan
+    "metro", "bizim",
+    # kozmetik
+    "gratis", "watsons", "rossmann", "flormar",
+    # ev & yapı
+    "bauhaus", "tekzen", "karaca",
+    # elektronik
+    "mediamarkt", "vatan",
 ]
 
 

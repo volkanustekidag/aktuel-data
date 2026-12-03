@@ -62,11 +62,12 @@ def parse_tr_dates(text: str, today: dt.date) -> tuple[str | None, str | None]:
     t = tr_lower(text)
     year_m = re.search(r"(20\d\d)", t)
     explicit_year = int(year_m.group(1)) if year_m else None
+    t = re.sub(r"\b20\d\d\b", " ", t)  # yılı çıkar: "26 Kasım 2026" -> gün 26 kaybolmasın
 
     found = []  # (gün, ay|None)
     for m in re.finditer(r"(\d{1,2})\s*(" + "|".join(AYLAR) + r")?", t):
         day = int(m.group(1))
-        if not 1 <= day <= 31 or (explicit_year and m.group(1) in str(explicit_year)):
+        if not 1 <= day <= 31:
             continue
         found.append((day, AYLAR.get(m.group(2)) if m.group(2) else None))
     if not found:

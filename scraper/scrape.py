@@ -30,7 +30,10 @@ from common import fetch, fetch_json  # noqa: E402
 
 # Sıra uygulamadaki sekme sırasıdır. Yeni market: markets/<id>.py ekle
 # (NAME ve scrape(today, ctx) tanımlasın) ve buraya id'sini yaz.
-MARKET_IDS = ["bim", "a101", "sok"]
+MARKET_IDS = [
+    "bim", "a101", "sok", "migros", "metro", "hakmar", "tarimkredi",
+    "bizim", "onur", "happycenter", "gratis", "watsons",
+]
 
 
 def load_markets() -> dict:

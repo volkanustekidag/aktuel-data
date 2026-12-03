@@ -104,7 +104,11 @@ def set_output(name: str, value: str) -> None:
             f.write(f"{name}={value}\n")
 
 def load_previous(sources: list[str] | None) -> dict:
-    """Sırayla dener: önce yayındaki site, olmazsa repodaki başlangıç dosyası."""
+    """Önceki veriyi kaynaklardan birleştirir: her market için ilk kaynakta
+    (yayındaki site) olan kullanılır; orada olmayan market (ör. yeni eklenen)
+    sonraki kaynaktan (seed) alınır."""
+    merged: dict = {}
+    have: set[str] = set()
     for src in sources or []:
         try:
             if re.match(r"https?://", src):
@@ -112,12 +116,24 @@ def load_previous(sources: list[str] | None) -> dict:
             else:
                 with open(src, encoding="utf-8") as f:
                     data = json.load(f)
-            if data.get("catalogs"):
-                print(f"[bilgi] önceki veri: {src}")
-                return data
         except Exception as e:  # ilk çalıştırmada site yoktur
             print(f"[uyarı] önceki catalogs.json okunamadı ({src}): {e}", file=sys.stderr)
-    return {}
+            continue
+        cats = data.get("catalogs") or []
+        if not cats:
+            continue
+        if not merged:
+            merged = {**data, "catalogs": [], "status": {}}
+            print(f"[bilgi] önceki veri: {src}")
+        new = {c["market"] for c in cats} - have
+        if new and merged.get("catalogs"):
+            print(f"[bilgi] {src} kaynağından eklenen marketler: {sorted(new)}")
+        merged["catalogs"] += [c for c in cats if c["market"] in new]
+        for m in new:
+            if m in (data.get("status") or {}):
+                merged["status"][m] = data["status"][m]
+        have |= new
+    return merged
 
 
 LOGO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "logos")

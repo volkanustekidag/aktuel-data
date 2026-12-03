@@ -25,6 +25,7 @@ import re
 import shutil
 import sys
 import traceback
+import urllib.error
 import urllib.request
 
 UA = (
@@ -233,6 +234,34 @@ def a101_img(url: str, size: int) -> str:
     return re.sub(r"_\d+x\d+(\.\w+)$", rf"_{size}x{size}\1", url)
 
 
+def a101_detail(pid: str) -> dict | None:
+    # Bazı afişler bazı ülkelerden (ör. GitHub'ın ABD sunucuları) 403 dönebiliyor.
+    # Farklı platform parametreleriyle bir kez daha dene.
+    for q in (A101_Q, "__culture=tr-TR&__platform=ios", "__culture=tr-TR&__platform=android"):
+        try:
+            return fetch_json(f"{A101_API}/get/default/{pid}?{q}")
+        except urllib.error.HTTPError as e:
+            if e.code not in (403, 429, 500, 502, 503):
+                raise
+    return None
+
+
+def a101_from_previous(pid: str, name: str, title: str, ctx: dict) -> dict | None:
+    """Detayı alınamayan afiş için önceki çalıştırmadan sayfa bul:
+    1) aynı afiş (aynı id, aynı tarih), 2) aynı aileden aynı tarihli afiş.
+    A101 'Gelecek Hafta' broşürünü bir hafta önce yayınladığı için, ertesi hafta
+    'Bu Hafta'ya geçtiğinde sayfaları zaten elimizde oluyor."""
+    family = name.split(" · ")[0]
+    prev = [c for c in ctx.get("prev", []) if c["market"] == "a101" and c["dateText"] == title]
+    for c in prev:
+        if c["id"] == f"a101-{pid}":
+            return c
+    for c in prev:
+        if c["name"].split(" · ")[0] == family:
+            return c
+    return None
+
+
 def scrape_a101(today: dt.date, ctx: dict) -> list[dict]:
     items = fetch_json(f"{A101_API}/list/default?{A101_Q}").get("items", [])
     out = []
@@ -240,7 +269,17 @@ def scrape_a101(today: dt.date, ctx: dict) -> list[dict]:
         if not it.get("enabled", True):
             continue
         pid = it["id"]
-        detail = fetch_json(f"{A101_API}/get/default/{pid}?{A101_Q}")
+        title = clean(it.get("title"))
+        name = a101_name(it)
+        detail = a101_detail(pid)
+        if detail is None:
+            old = a101_from_previous(pid, name, title, ctx)
+            if old:
+                out.append({**old, "id": f"a101-{pid}", "name": name})
+                ctx["warnings"].append(f"A101 '{name}' alınamadı, önceki sayfalar kullanıldı")
+            else:
+                ctx["warnings"].append(f"A101 '{name}' ({title}) alınamadı (403), atlandı")
+            continue
         pages = []
         for p in detail.get("pages", []):
             img = p.get("image")
@@ -254,11 +293,10 @@ def scrape_a101(today: dt.date, ctx: dict) -> list[dict]:
             })
         if not pages:
             continue
-        title = clean(it.get("title"))
         vf, vt = parse_tr_dates(title, today)
         cover = (it.get("mobile") or {}).get("image") or (it.get("web") or {}).get("image")
         out.append(catalog(
-            "a101", pid, a101_name(it), title, pages,
+            "a101", pid, name, title, pages,
             cover=a101_img(cover, 1024) if cover else None,
             valid_from=vf, valid_to=vt,
             source=clean(it.get("link")) or None,
@@ -426,8 +464,9 @@ def main() -> int:
 
     os.makedirs(args.out, exist_ok=True)
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()  # Türkiye saati
-    ctx = {"out": args.out, "cache": args.cache, "base_url": args.base_url}
     prev = load_previous(args.previous)
+    ctx = {"out": args.out, "cache": args.cache, "base_url": args.base_url,
+           "prev": prev.get("catalogs", []), "warnings": []}
     prev_by_market: dict[str, list] = {}
     for c in prev.get("catalogs", []):
         prev_by_market.setdefault(c["market"], []).append(c)
@@ -459,6 +498,7 @@ def main() -> int:
         "generatedAt": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
         "markets": [{"id": k, "name": v} for k, v in MARKETS.items()],
         "status": status,
+        "warnings": ctx["warnings"],
         "catalogs": catalogs,
     }
     with open(os.path.join(args.out, "catalogs.json"), "w", encoding="utf-8") as f:
@@ -473,6 +513,8 @@ def main() -> int:
     with open(os.path.join(args.out, "new.json"), "w", encoding="utf-8") as f:
         json.dump(new, f, ensure_ascii=False, indent=1)
 
+    for w in ctx["warnings"]:
+        print(f"::warning::{w}")
     changed = not prev or prev.get("catalogs") != catalogs
     set_output("changed", "true" if changed else "false")
     set_output("new_count", str(len(new)))

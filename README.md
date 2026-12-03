@@ -31,6 +31,17 @@ Uygulama  ──►  catalogs.json'ı okur. BİM/A101 resimleri marketlerin kend
 A101 aynı broşürü bir hafta önce "Gelecek Hafta" olarak yayınladığı için, o sayfalar
 önceki çalıştırmadan alınır. İlk çalıştırma için `seed/catalogs.json` (Türkiye'den üretildi) kullanılır.
 
+## Uygulamada A101 yedeği
+
+GitHub'dan çekilemeyen A101 afişleri `catalogs.json`'da `"stale": true` ile işaretlenir
+(sayfaları ya önceki haftadan gelir ya da boştur). Her A101 kataloğunda `detailApi` adresi var.
+Uygulama şunu yapmalı:
+
+- `stale: true` olan ya da `pages` boş olan A101 kataloğunu açarken `detailApi`'yi
+  **telefondan** çağır (Türkiye'den erişim açık), dönen JSON'daki `pages[].image`
+  alanlarını kullan (`_1024x1024` → `_2048x2048` ile HD).
+- İstek başarısız olursa elindeki sayfaları göster.
+
 ## Dayanıklılık
 
 - Bir market hata verirse o marketin **önceki katalogları ve resimleri korunur**. Uygulama boş kalmaz.

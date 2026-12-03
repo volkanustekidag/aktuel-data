@@ -59,7 +59,7 @@ function render() {
     b.className = "card";
     b.innerHTML = `<img loading="lazy" alt="">
       <div><b></b><span></span></div>`;
-    b.querySelector("img").src = c.cover || c.pages[0].url;
+    b.querySelector("img").src = c.cover || (c.pages[0] || {}).url || "";
     b.querySelector("b").textContent = `${names[c.market]} · ${c.name}`;
     b.querySelector("span").textContent = `${c.dateText} · ${c.pages.length} sayfa`;
     if (isNew(c)) b.querySelector("b").insertAdjacentHTML("beforeend", '<i class="badge">Yakında</i>');

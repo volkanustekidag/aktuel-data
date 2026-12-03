@@ -271,14 +271,24 @@ def scrape_a101(today: dt.date, ctx: dict) -> list[dict]:
         pid = it["id"]
         title = clean(it.get("title"))
         name = a101_name(it)
+        detail_api = f"{A101_API}/get/default/{pid}?{A101_Q}"
         detail = a101_detail(pid)
         if detail is None:
             old = a101_from_previous(pid, name, title, ctx)
             if old:
-                out.append({**old, "id": f"a101-{pid}", "name": name})
+                out.append({**old, "id": f"a101-{pid}", "name": name,
+                            "detailApi": detail_api, "stale": True})
                 ctx["warnings"].append(f"A101 '{name}' alınamadı, önceki sayfalar kullanıldı")
             else:
-                ctx["warnings"].append(f"A101 '{name}' ({title}) alınamadı (403), atlandı")
+                # Sayfasız ekle: uygulama detailApi'den telefondan kendisi çeker
+                cover = (it.get("mobile") or {}).get("image") or (it.get("web") or {}).get("image")
+                vf, vt = parse_tr_dates(title, today)
+                out.append({**catalog("a101", pid, name, title, [],
+                                      cover=a101_img(cover, 1024) if cover else None,
+                                      valid_from=vf, valid_to=vt,
+                                      source=clean(it.get("link")) or None),
+                            "detailApi": detail_api, "stale": True})
+                ctx["warnings"].append(f"A101 '{name}' ({title}) alınamadı, sayfalar uygulamada çekilecek")
             continue
         pages = []
         for p in detail.get("pages", []):
@@ -295,12 +305,12 @@ def scrape_a101(today: dt.date, ctx: dict) -> list[dict]:
             continue
         vf, vt = parse_tr_dates(title, today)
         cover = (it.get("mobile") or {}).get("image") or (it.get("web") or {}).get("image")
-        out.append(catalog(
+        out.append({**catalog(
             "a101", pid, name, title, pages,
             cover=a101_img(cover, 1024) if cover else None,
             valid_from=vf, valid_to=vt,
             source=clean(it.get("link")) or None,
-        ))
+        ), "detailApi": detail_api})
     if not out:
         raise RuntimeError("A101: hiç afiş bulunamadı (servis değişmiş olabilir)")
     return out

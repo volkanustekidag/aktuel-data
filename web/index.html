@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aktüel Broşürler</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f6f4; --card:#fff; --fg:#1d1d1b; --mute:#6b6b66; --line:#e4e4df; --acc:#e4002b; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141413; --card:#1f1f1d; --fg:#f0f0ec; --mute:#a3a39d; --line:#2e2e2b; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--fg); }
+  header { position:sticky; top:0; background:var(--bg); padding:14px 16px 10px; border-bottom:1px solid var(--line); z-index:2; }
+  h1 { font-size:18px; margin:0 0 8px; }
+  .tabs { display:flex; gap:8px; overflow-x:auto; }
+  .tabs button { border:1px solid var(--line); background:var(--card); color:var(--fg); padding:6px 14px; border-radius:999px; font:inherit; cursor:pointer; }
+  .tabs button[aria-pressed=true] { background:var(--fg); color:var(--bg); border-color:var(--fg); }
+  .meta { color:var(--mute); font-size:12px; margin-top:6px; }
+  main { padding:16px; display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; cursor:pointer; text-align:left; padding:0; color:inherit; font:inherit; }
+  .card img { width:100%; aspect-ratio:3/4; object-fit:cover; display:block; background:var(--line); }
+  .card div { padding:8px 10px 10px; }
+  .card b { display:block; font-size:14px; }
+  .card span { color:var(--mute); font-size:12px; }
+  .badge { display:inline-block; font-size:11px; font-weight:600; color:#fff; background:var(--acc); border-radius:4px; padding:1px 6px; margin-left:4px; }
+  dialog { border:0; padding:0; width:100vw; height:100dvh; max-width:none; max-height:none; background:#000; }
+  dialog .bar { position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:rgba(0,0,0,.75); color:#fff; }
+  dialog .bar button { background:none; border:0; color:#fff; font-size:22px; cursor:pointer; }
+  dialog .pages img { width:100%; max-width:900px; display:block; margin:0 auto 8px; }
+  .err { color:var(--acc); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Aktüel Broşürler</h1>
+  <div class="tabs" id="tabs"></div>
+  <div class="meta" id="meta">Yükleniyor…</div>
+</header>
+<main id="grid"></main>
+<dialog id="viewer">
+  <div class="bar"><span id="vtitle"></span><button id="close" aria-label="Kapat">✕</button></div>
+  <div class="pages" id="pages"></div>
+</dialog>
+<script>
+const $ = (id) => document.getElementById(id);
+const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+let data, market = "all";
+
+const isNew = (c) => c.validFrom && c.validFrom >= today;
+const expired = (c) => (c.validTo && c.validTo < today);
+
+function render() {
+  const list = data.catalogs
+    .filter((c) => market === "all" || c.market === market)
+    .filter((c) => !expired(c))
+    .sort((a, b) => (b.validFrom || "").localeCompare(a.validFrom || ""));
+  const names = Object.fromEntries(data.markets.map((m) => [m.id, m.name]));
+  $("grid").replaceChildren(...list.map((c) => {
+    const b = document.createElement("button");
+    b.className = "card";
+    b.innerHTML = `<img loading="lazy" alt="">
+      <div><b></b><span></span></div>`;
+    b.querySelector("img").src = c.cover || c.pages[0].url;
+    b.querySelector("b").textContent = `${names[c.market]} · ${c.name}`;
+    b.querySelector("span").textContent = `${c.dateText} · ${c.pages.length} sayfa`;
+    if (isNew(c)) b.querySelector("b").insertAdjacentHTML("beforeend", '<i class="badge">Yakında</i>');
+    b.onclick = () => open(c, names[c.market]);
+    return b;
+  }));
+}
+
+function open(c, marketName) {
+  $("vtitle").textContent = `${marketName} · ${c.name} · ${c.dateText}`;
+  $("pages").replaceChildren(...c.pages.map((p) => {
+    const a = document.createElement("a");
+    a.href = p.hd || p.url; a.target = "_blank";
+    const img = document.createElement("img");
+    img.loading = "lazy"; img.src = p.url; img.alt = "";
+    a.append(img);
+    return a;
+  }));
+  $("viewer").showModal();
+}
+$("close").onclick = () => $("viewer").close();
+
+fetch("catalogs.json", { cache: "no-cache" }).then((r) => r.json()).then((d) => {
+  data = d;
+  const tabs = [{ id: "all", name: "Tümü" }, ...d.markets];
+  $("tabs").replaceChildren(...tabs.map((m) => {
+    const b = document.createElement("button");
+    b.textContent = m.name;
+    b.setAttribute("aria-pressed", m.id === market);
+    b.onclick = () => { market = m.id; [...$("tabs").children].forEach((x) => x.setAttribute("aria-pressed", x === b)); render(); };
+    return b;
+  }));
+  const bad = Object.entries(d.status).filter(([, s]) => !s.ok).map(([k]) => k);
+  $("meta").innerHTML = `Son güncelleme: ${new Date(d.generatedAt).toLocaleString("tr-TR")}` +
+    (bad.length ? ` · <span class="err">Güncellenemeyen: ${bad.join(", ")}</span>` : "");
+  render();
+}).catch((e) => { $("meta").textContent = "Veri yüklenemedi: " + e; });
+</script>
+</body>
+</html>

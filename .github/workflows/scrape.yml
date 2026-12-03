@@ -1,0 +1,72 @@
+name: Broşürleri çek
+
+on:
+  schedule:
+    # Saat başı (UTC). Türkiye saatiyle her saatin 7. dakikası.
+    - cron: "7 * * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: scrape
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Cloudflare Pages adresin, ör. https://aktuel-data.pages.dev
+      PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+      CF_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scraper/requirements.txt
+
+      - run: pip install -r scraper/requirements.txt
+
+      # ŞOK PDF'lerinin çevrilmiş halleri: aynı PDF'i her saat tekrar çevirmeyelim
+      - uses: actions/cache/restore@v4
+        with:
+          path: .cache
+          key: sok-${{ github.run_id }}
+          restore-keys: sok-
+
+      - name: Broşürleri çek
+        id: scrape
+        continue-on-error: true
+        run: |
+          python scraper/scrape.py \
+            --out public \
+            --cache .cache \
+            --base-url "$PUBLIC_BASE_URL" \
+            --previous "$PUBLIC_BASE_URL/catalogs.json"
+          cp web/index.html public/index.html
+          cp web/_headers public/_headers
+
+      - name: Cloudflare Pages'e yayınla (sadece değiştiyse)
+        if: steps.scrape.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # Proje yoksa oluştur (varsa hata verir, sorun değil)
+          npx --yes wrangler@4 pages project create "$CF_PROJECT" --production-branch main || true
+          npx --yes wrangler@4 pages deploy public --project-name "$CF_PROJECT" --branch main --commit-dirty=true
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .cache
+          key: sok-${{ hashFiles('.cache/**') }}
+
+      # Bir market hata verdiyse işi kırmızı yap -> GitHub e-posta atar
+      - name: Hata kontrolü
+        if: steps.scrape.outcome == 'failure'
+        run: |
+          echo "::error::En az bir market çekilemedi, önceki veriler korundu. Log'a bak."
+          exit 1

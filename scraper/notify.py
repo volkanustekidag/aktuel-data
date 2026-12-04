@@ -76,16 +76,19 @@ def build_message(market_id: str, market_name: str, cats: list[dict]) -> dict:
     return msg
 
 
-def send_test(market: str, validate_only: bool) -> int:
+def send_test(market: str, validate_only: bool, token: str | None = None) -> int:
     session, project = fcm_session()
     if session is None:
         print("FCM_SERVICE_ACCOUNT yok", file=sys.stderr)
         return 1
     msg = {
-        "topic": f"market_{market}",
         "notification": {"title": "Aktüeller · deneme", "body": f"{market} için deneme bildirimi"},
         "data": {"market": market},
     }
+    if token:
+        msg["token"] = token  # tek cihaza: APNs/FCM hatası ayrıntılı döner
+    else:
+        msg["topic"] = f"market_{market}"
     r = session.post(f"https://fcm.googleapis.com/v1/projects/{project}/messages:send",
                      json={"message": msg, "validate_only": validate_only}, timeout=30)
     print(f"[test] {r.status_code} {r.text[:300]}")
@@ -99,10 +102,11 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--test-market", help="sadece bu markete deneme bildirimi gönder (durumu değiştirmez)")
     ap.add_argument("--validate-only", action="store_true", help="FCM'e doğrulat, gerçekten gönderme")
+    ap.add_argument("--token", help="konu yerine tek bir cihaz jetonuna gönder (hata ayıklama)")
     args = ap.parse_args()
 
     if args.test_market:
-        return send_test(args.test_market, args.validate_only)
+        return send_test(args.test_market, args.validate_only, args.token)
 
     cat_path = os.path.join(args.out, "catalogs.json")
     data = json.load(open(cat_path, encoding="utf-8"))

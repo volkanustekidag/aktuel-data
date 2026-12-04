@@ -7,6 +7,10 @@ on:
         description: "Market id (ör. bim, a101, migros). Uygulamada bu marketi favoriye ekleyen cihazlara gider."
         default: bim
         required: true
+      token:
+        description: "(İsteğe bağlı) Tek cihazın FCM jetonu — konu yerine ona gönderir"
+        required: false
+        default: ""
       validate_only:
         description: "Sadece doğrula (gönderme)"
         type: boolean
@@ -26,4 +30,5 @@ jobs:
         run: |
           ARGS="--test-market ${{ inputs.market }}"
           if [ "${{ inputs.validate_only }}" = "true" ]; then ARGS="$ARGS --validate-only"; fi
+          if [ -n "${{ inputs.token }}" ]; then ARGS="$ARGS --token ${{ inputs.token }}"; fi
           python scraper/notify.py $ARGS

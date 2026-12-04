@@ -231,6 +231,8 @@ def main() -> int:
         "status": status,
         "warnings": ctx["warnings"],
         "catalogs": catalogs,
+        # Bildirim durumu notify.py tarafından güncellenir; o adım çalışmazsa kaybolmasın.
+        **({"notifyState": prev["notifyState"]} if prev.get("notifyState") else {}),
     }
     with open(os.path.join(args.out, "catalogs.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))

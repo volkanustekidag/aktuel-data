@@ -1,0 +1,29 @@
+name: Test bildirimi
+
+on:
+  workflow_dispatch:
+    inputs:
+      market:
+        description: "Market id (ör. bim, a101, migros). Uygulamada bu marketi favoriye ekleyen cihazlara gider."
+        default: bim
+        required: true
+      validate_only:
+        description: "Sadece doğrula (gönderme)"
+        type: boolean
+        default: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install google-auth requests
+      - env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+        run: |
+          ARGS="--test-market ${{ inputs.market }}"
+          if [ "${{ inputs.validate_only }}" = "true" ]; then ARGS="$ARGS --validate-only"; fi
+          python scraper/notify.py $ARGS

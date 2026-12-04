@@ -91,7 +91,13 @@ def send_test(market: str, validate_only: bool, token: str | None = None) -> int
         msg["topic"] = f"market_{market}"
     r = session.post(f"https://fcm.googleapis.com/v1/projects/{project}/messages:send",
                      json={"message": msg, "validate_only": validate_only}, timeout=30)
-    print(f"[test] {r.status_code} {r.text[:300]}")
+    try:
+        err = r.json().get("error", {})
+        codes = [d.get("errorCode") for d in err.get("details", []) if d.get("errorCode")]
+        info = f"status={err.get('status')} codes={codes} msg={err.get('message', '')[:200].replace(project, '<proje>')}"
+    except Exception:
+        info = ""
+    print(f"[test] {r.status_code} {info if r.status_code != 200 else 'OK'}")
     return 0 if r.status_code == 200 else 1
 
 
